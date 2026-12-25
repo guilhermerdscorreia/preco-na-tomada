@@ -5,7 +5,7 @@ import {
   filtrar, montarLista, escreverFiltros, destaqueHTML, pecaHTML, precoHTML, nomeHTML, tomadasHTML, fotoHTML, fotoPermitida, parcelasTexto, linkLoja, botaoTexto
 } from '../site/js/nucleo.js';
 
-const VERSAO = '2';
+const VERSAO = '3';
 const POR_PAGINA = 24;
 const svgTomada = '<svg viewBox="0 0 40 26" aria-hidden="true">' + TOMADA + '</svg>';
 const ld = (o) => '<script type="application/ld+json">' + JSON.stringify(o).replace(/</g, '\\u003c') + '</script>';
@@ -38,7 +38,7 @@ export function moldura(p) {
     '<footer class="rodape"><div class="larg rodape-grade"><div><p class="rodape-marca">' + esc(MARCA.nome) + '</p><p>Você compra na loja, não aqui. Se comprar por um dos nossos links, a loja nos paga uma comissão e o seu preço continua o mesmo.</p>' +
     '<p>Como associado da Amazon, o ' + esc(MARCA.nome) + ' ganha com compras qualificadas.</p></div>' +
     '<nav aria-label="Sobre o site"><ul><li><a href="/sobre">Quem somos</a></li><li><a href="/transparencia">Como ganhamos dinheiro</a></li><li><a href="/voltagem">127 ou 220 volts?</a></li><li><a href="/privacidade">Privacidade</a></li><li><a href="/termos">Termos de uso</a></li></ul></nav>' +
-    '<div class="rodape-canais">' + (canais(cfg) || '') + '<p><a href="mailto:' + esc(cfg.email || MARCA.email) + '">' + esc(cfg.email || MARCA.email) + '</a></p></div></div></footer>' +
+    '<div class="rodape-canais">' + (canais(cfg) || '') + (cfg.email ? '<p><a href="mailto:' + esc(cfg.email) + '">' + esc(cfg.email) + '</a></p>' : '') + '</div></div></footer>' +
     '<script type="module" src="/js/site.js?v=' + VERSAO + '"></script></body></html>';
 }
 
@@ -175,7 +175,7 @@ const TEXTOS = {
     <p>Depois de 48 horas sem conferência, o preço deixa de ser mostrado. Depois de 7 dias, a oferta sai da lista.</p>
     <h2>O que significa “menor preço”</h2>
     <p>O site anota o preço de cada produto todos os dias. O aviso verde e amarelo só aparece quando há pelo menos ${DIAS_HISTORICO} dias de anotação e o preço de hoje é o mais baixo do período.</p>
-    <h2>Fale com a gente</h2><p>Achou um erro ou quer sugerir um produto? Escreva para <a href="mailto:${m}">${m}</a>.</p>`],
+    <h2>Fale com a gente</h2><p>Achou um erro ou quer sugerir um produto? Escreva ${m}.</p>`],
   transparencia: ['Como ganhamos dinheiro', 'Links de afiliado, comissões e como escolhemos as ofertas.', () => `
     <p>Os botões que levam às lojas são links de afiliado. Quando você compra por um deles, a loja pode nos pagar uma comissão sobre a venda. O preço para você é o mesmo.</p>
     <p><strong>Como associado da Amazon, o ${N} ganha com compras qualificadas.</strong> O site também usa links dos programas de afiliados do Mercado Livre e do Magalu.</p>
@@ -186,7 +186,7 @@ const TEXTOS = {
     <h2>Compra, entrega, troca e garantia</h2>
     <p>São responsabilidade da loja, do vendedor e do fabricante. Antes de pagar, confira a voltagem, o vendedor e o prazo de entrega na página da loja.</p>`],
   privacidade: ['Privacidade', 'O que o site guarda e o que não guarda sobre você.', (m, cfg) => `
-    <p>O ${N} é mantido por ${esc(cfg.responsavel || N)}. Contato: <a href="mailto:${m}">${m}</a>. O site não pede cadastro.</p>
+    <p>O ${N} é mantido por ${esc(cfg.responsavel || N)}. Fale com a gente ${m}. O site não pede cadastro.</p>
     <h2>O que fica no seu aparelho</h2>
     <p>A voltagem que você escolheu e uma marcação de que você já visitou o site. As duas ficam só no seu navegador e somem quando você limpa os dados dele.</p>
     <h2>O que o site conta</h2>
@@ -195,12 +195,12 @@ const TEXTOS = {
     <h2>Outras empresas</h2>
     <p>O site é hospedado na Cloudflare, que registra dados técnicos de acesso para segurança e funcionamento. Ao tocar no botão de uma loja, você passa a seguir as regras dela, que pode usar cookies para saber que a visita veio daqui.</p>
     <h2>Seus direitos</h2>
-    <p>A Lei Geral de Proteção de Dados (Lei 13.709/2018) garante acesso, correção e exclusão dos seus dados. Escreva para <a href="mailto:${m}">${m}</a>.</p>`],
+    <p>A Lei Geral de Proteção de Dados (Lei 13.709/2018) garante acesso, correção e exclusão dos seus dados. Escreva ${m}.</p>`],
   termos: ['Termos de uso', 'As regras do site.', (m) => `
     <p>O ${N} indica ofertas de outras lojas. Toda compra é feita na loja, que responde pelo produto, pagamento, entrega, troca e nota fiscal.</p>
     <h2>Preços</h2><p>Mostramos o preço da última conferência, com data e hora. Ofertas podem acabar ou mudar a qualquer momento, e vale o preço da loja na hora da compra.</p>
     <h2>Voltagem e ficha técnica</h2><p>Copiamos essas informações da página da loja ou do fabricante. Erros podem acontecer: confirme a voltagem na loja antes de comprar.</p>
-    <h2>Marcas e fotos</h2><p>Marcas e fotos pertencem aos seus donos e servem só para identificar o produto. Se você é dono de algum conteúdo e quer que ele saia do site, escreva para <a href="mailto:${m}">${m}</a>.</p>
+    <h2>Marcas e fotos</h2><p>Marcas e fotos pertencem aos seus donos e servem só para identificar o produto. Se você é dono de algum conteúdo e quer que ele saia do site, escreva ${m}.</p>
     <h2>Links de afiliado</h2><p>O site recebe comissão por compras feitas pelos links. Veja <a href="/transparencia">como ganhamos dinheiro</a>.</p>`],
   voltagem: ['127 ou 220 volts: como saber a voltagem da sua casa', 'Como descobrir se a sua casa é 127 V ou 220 V antes de comprar um eletrodoméstico.', () => `
     <p>No Brasil existem as duas, e a tomada é igual nos dois casos. A voltagem muda de uma cidade para outra, e às vezes dentro da mesma cidade.</p>
@@ -218,7 +218,7 @@ const TEXTOS = {
 };
 export function texto(ix, cod, origem) {
   const t = TEXTOS[cod]; if (!t) return null;
-  const corpo = '<article class="larg texto"><h1>' + esc(t[0]) + '</h1>' + t[2](esc(ix.cfg.email || MARCA.email), ix.cfg) + (/privacidade|termos|transparencia/.test(cod) ? '<p class="nota">Atualizado em dezembro de 2026.</p>' : '') + '</article>';
+  const corpo = '<article class="larg texto"><h1>' + esc(t[0]) + '</h1>' + t[2](ix.cfg.email ? 'pelo e-mail <a href="mailto:' + esc(ix.cfg.email) + '">' + esc(ix.cfg.email) + '</a>' : 'pelo campo “Procurando outro produto?”, na <a href="/#pedir">página inicial</a>', ix.cfg) + (/privacidade|termos|transparencia/.test(cod) ? '<p class="nota">Atualizado em dezembro de 2026.</p>' : '') + '</article>';
   return moldura({ origem, cfg: ix.cfg, caminho: '/' + cod, cat: cod, corpo, titulo: t[0] + ' | ' + N, desc: t[1] });
 }
 export const PAGINAS_TEXTO = Object.keys(TEXTOS);
