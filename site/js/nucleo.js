@@ -122,7 +122,17 @@ export function servePara(o, v) {
 }
 
 /* ---------- mesma mercadoria em lojas diferentes ---------- */
-export const chaveProduto = (o) => (o.modelo && o.marca ? slugify(o.marca) + '|' + slugify(o.modelo) : 'id|' + o.id);
+/* "Lca13abranac" -> "LCA13": tira cor e voltagem coladas no código, que mudam de loja para loja */
+export function limparModelo(m) {
+  let s = String(m || '').trim().replace(/^[-–:.]+|[-–:.,]+$/g, '');
+  if (!/\d/.test(s) || /\s/.test(s)) return s;
+  s = s.toUpperCase();
+  s = s.replace(/^(.*\d.*?)[-_/]?(?:127|110|220)V?$/, (t, a) => (/[A-Z]/.test(a) && /\d/.test(a) ? a : t)).replace(/[-_/]+$/, '');
+  const w = s.match(/^([A-Z]{3}\d{2}[A-Z]{2})[AB]NA$/); if (w) return w[1];                       // Consul e Brastemp: ANA = 127 V, BNA = 220 V
+  const c = s.match(/^([A-Z]{1,6}-?\d{1,4})[A-Z]*(?:BRAN|BRC|BCO|PRET|PTO|INOX|CINZ|VERM|PRAT|AZUL)[A-Z]*$/); if (c) return c[1];
+  return s;
+}
+export const chaveProduto = (o) => (o.modelo && o.marca ? slugify(o.marca) + '|' + slugify(limparModelo(o.modelo)) : 'id|' + o.id);
 export const slugOferta = (o) => slugify(o.titulo, 80) || slugify(o.id);
 const maisBarata = (a, b) => (precoVencido(a) - precoVencido(b)) || (a.preco - b.preco);
 /* junta as ofertas do mesmo modelo; o endereço vem da oferta mais antiga, para não mudar quando o preço muda */
@@ -244,9 +254,127 @@ export function lerTitulo(titulo) {
   r.ficha = r.ficha.map((f) => [f[0], f[1].trim()]);
   // modelo: a primeira palavra que mistura letras e números e não é medida nem voltagem
   const cand = String(titulo).split(/[\s,;()|]+/).map((w) => w.replace(/^[-–:.]+|[-–:.]+$/g, ''));
-  r.modelo = cand.find((w) => /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z0-9][A-Za-z0-9\-/.]{3,}$/.test(w) &&
-    !/^\d+([.,]\d+)?(v|w|l|kg|g|ml|btus?|hz|pol|cm|mm|x|gb|tb|litros?|bocas?|em1)$/i.test(w) && !/^(127|110|220)v?[/-](110|127|220)v?$/i.test(w) && !/^(4k|8k|wi-?fi\d?|bluetooth\d?)$/i.test(w)) || '';
+  r.modelo = limparModelo(cand.find((w) => /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z0-9][A-Za-z0-9\-/.]{3,}$/.test(w) &&
+    !/^\d+([.,]\d+)?(v|w|l|kg|g|ml|btus?|hz|pol|cm|mm|x|gb|tb|litros?|bocas?|em1)$/i.test(w) && !/^(127|110|220)v?[/-](110|127|220)v?$/i.test(w) && !/^(4k|8k|wi-?fi\d?|bluetooth\d?)$/i.test(w)) || '');
   return r;
+}
+
+/* ---------- nome curto: sem voltagem (o site já mostra), sem propaganda, medidas separadas e modelo no fim ---------- */
+export function limparNome(titulo, modelo = '') {
+  let t = String(titulo || '').replace(/\s+/g, ' ').trim();
+  if (t.length > 12 && t === t.toUpperCase()) t = t.toLowerCase().replace(/(^|[\s-])([a-zà-ú])/g, (x, a, b) => a + b.toUpperCase()).replace(/ (De|Do|Da|Com|E|Para|Em|Sem) /g, (x) => x.toLowerCase());
+  t = t.replace(/\b(frete gr[aá]tis|promo[cç][aã]o|oferta|lan[cç]amento|original|envio imediato|pronta entrega|black friday|imperd[ií]vel|com nota fiscal)\b[!]*/gi, ' ')
+    .replace(/[\s,(/-]*\b(?:(?:127|110|220)\s*(?:v(?:olts?)?)?\s*(?:\/|ou|e|-)\s*(?:127|110|220)\s*v(?:olts?)?|(?:127|110|220)\s*v(?:olts?)?|bivolt(?: autom[aá]tico)?|(?:127|110|220)(?=\s*$))\b\)?/gi, ' ')
+    .replace(/(?<![A-Za-z0-9.,])(\d+(?:[.,]\d+)*)\s*(kg|litros?|w|l|cm|btus?(?:\/h)?|pol|polegadas)\b/gi, (x, a, b) => a + ' ' + ({ kg: 'kg', w: 'W', l: 'L', cm: 'cm' }[b.toLowerCase()] || (/^btu/i.test(b) ? 'BTU' : b.toLowerCase())));
+  const m = limparModelo(modelo);
+  if (m) {   // tira o código de onde estiver e põe no fim, uma vez só
+    t = t.split(' ').filter((w) => { const p = w.replace(/^[(,-]+|[),.-]+$/g, ''); return !(/\d/.test(p) && /[a-z]/i.test(p) && limparModelo(p) === m); }).join(' ');
+  }
+  const arruma = (s) => s.replace(/\(\s*\)/g, '').replace(/\s+/g, ' ').replace(/\s*[|–—]\s*/g, ', ').replace(/\s-\s/g, ', ').replace(/\s+([,.)])/g, '$1').replace(/,(\s*,)+/g, ',').replace(/\s+/g, ' ').replace(/^[\s,.-]+|[\s,.(-]+$/g, '');
+  t = arruma(t);
+  // acentos que as lojas costumam esquecer
+  t = t.replace(/\b(maquina|automatica|automatico|eletrica|eletrico|fogao|robo|oleo|agua|ceramica|televisao|purificador de agua)\b/gi, (x) => { const c = { maquina: 'máquina', automatica: 'automática', automatico: 'automático', eletrica: 'elétrica', eletrico: 'elétrico', fogao: 'fogão', robo: 'robô', oleo: 'óleo', agua: 'água', ceramica: 'cerâmica', televisao: 'televisão', 'purificador de agua': 'purificador de água' }[x.toLowerCase()]; return x[0] === x[0].toUpperCase() ? c[0].toUpperCase() + c.slice(1) : c; });
+  const max = 88 - (m ? m.length + 1 : 0);
+  while (t.length > max && /,/.test(t) && t.lastIndexOf(',') > 30) t = arruma(t.slice(0, t.lastIndexOf(',')));
+  if (t.length > max) t = arruma(t.slice(0, max + 1).replace(/\s+\S*$/, '')).replace(/\s+(com|de|do|da|e|em|para|sem|no|na)$/i, '');
+  return (m ? t + ' ' + m : t).trim();
+}
+
+/* ---------- lê o texto copiado da página da loja (nome, preços, parcelas, voltagem, ficha) ----------
+   Só sugere: quem cadastra confere cada campo antes de publicar. */
+const NUM = '(\\d{1,3}(?:\\.\\d{3})+(?:,\\d{2})?|\\d+(?:,\\d{2})?)';
+export function lerPagina(bruto) {
+  // junta preço quebrado em linhas ("R$ / 1.250 / , / 65") e centavos colados, sem a vírgula ("R$1.25065", "R$32990")
+  let t = String(bruto || '').slice(0, 200000).replace(/[\u00a0\u2007\u202f]/g, ' ').replace(/\r/g, '')
+    .replace(/R\$\s*(\d{1,3}(?:\.\d{3})*|\d+)\s*,\s*(\d{2})(?!\d)/g, 'R$ $1,$2')
+    .replace(/R\$\s*(\d{1,3}(?:\.\d{3})+)(\d{2})(?![\d.,])/g, 'R$ $1,$2')
+    .replace(/R\$\s*(\d{2,3})(\d{2})(?![\d.,])/g, 'R$ $1,$2')
+    .replace(/R\$\s*(\d{1,3}(?:\.\d{3})*)[ \t]*\n[ \t]*(\d{2})[ \t]*(?=\n|$)/g, 'R$ $1,$2')
+    .replace(/([:\t])\s*P x L x A\s*(?=\t|\n)/gi, '$1')
+    .replace(/R\$\s+/g, 'R$ ').replace(/R\$(?=\d)/g, 'R$ ');
+  const r = { titulo: '', preco: 0, antes: 0, parcelas: null, condicao: '', cupom: '', marca: '', modelo: '', tipo: '', voltagens: [], ficha: [], link: '', alertas: [] };
+  const baixo = semAcento(t).length === t.length ? semAcento(t) : t.toLowerCase();
+
+  const lk = [...t.matchAll(/https:\/\/[^\s"<>]+/g)].map((m) => m[0]).find((u) => lojaDoLink(u)); if (lk) r.link = lk;
+
+  // parcelas: "12x de R$ 109,77 sem juros", "10 vez de R$ 178,94 sem juros", "em até 12x R$ 109,77"
+  const parc = [...t.matchAll(new RegExp('(\\d{1,2})\\s*(?:x|vez(?:es)?)\\s*(?:iguais\\s*)?(?:de\\s*)?R\\$ ' + NUM + '([^\\n]{0,24})', 'gi'))].map((m) => ({ n: Number(m[1]), valor: numero(m[2]), semJuros: /sem\s*juros/i.test(m[3]) || /^\s*\n?\s*sem juros/i.test(t.slice(m.index + m[0].length, m.index + m[0].length + 14)), de: m.index, ate: m.index + m[0].length })).filter((p) => p.n > 1 && p.n <= 36 && p.valor > 0);
+
+  // cada "R$" da página, com o que vem antes e depois dele (até o próximo preço)
+  const v = [...t.matchAll(new RegExp('R\\$ ' + NUM, 'g'))].map((m) => ({ v: numero(m[1]), i: m.index, f: m.index + m[0].length }));
+  v.forEach((x, k) => {
+    const a = v[k - 1] ? v[k - 1].f : 0, d = v[k + 1] ? v[k + 1].i : t.length;
+    x.antesTxt = baixo.slice(Math.max(a, x.i - 45), x.i); x.depois = baixo.slice(x.f, Math.min(d, x.f + 45));
+    x.parcela = parc.some((p) => x.i >= p.de && x.i < p.ate);
+    x.fora = x.parcela || /(frete|economi[zs]e|economia|cupom|garantia|seguro|cashback|entrega|acima de|instala|parcela|valor total|total a prazo|abaixo de)[^\n]{0,18}$/.test(x.antesTxt) || /^[^\n]{0,14}(de frete|de cashback|off no cupom|de economia)/.test(x.depois);
+    x.prazo = /^[ \t]*(em até|em ate|em|a prazo)[ \t]*\d{0,2}\s*(x|vez)?/.test(x.depois) && !/^[ \t]*em\s*(estoque|pix)/.test(x.depois);
+    x.pix = /^[^r]{0,22}?(no pix|via pix|pix|a vista|à vista)/.test(x.depois.replace(/\n/g, ' ')) || /(pix|a vista|à vista)[: ]{0,3}$/.test(x.antesTxt);
+    x.velho = /(^|\s|:)(de|era|preco (de tabela|sugerido|anterior|normal|original|antigo|tipico|medio)|preço (de tabela|sugerido|anterior|normal|original|antigo|típico|médio))\s*:?\s*$/.test(x.antesTxt);
+  });
+  const bons = v.filter((x) => !x.fora && x.v > 5);
+  const px = bons.find((x) => x.pix && !x.prazo && !x.velho) || bons.find((x) => !x.prazo && !x.velho && /-\s?\d{1,2}\s?%\s*$/.test(x.antesTxt)) || bons.find((x, k) => !x.prazo && !x.velho && !(bons[k + 1] && bons[k + 1].v < x.v && bons[k + 1].v > x.v * 0.25 && bons[k + 1].i - x.f < 60)) || bons[0] || null;
+  if (px) {
+    r.preco = px.v; if (px.pix) r.condicao = 'à vista no Pix';
+    const perto = bons.filter((x) => x !== px && !x.prazo && x.v > px.v * 1.01 && x.v < px.v * 5 && Math.abs(x.i - px.i) < 420);
+    const a = perto.find((x) => x.velho) || perto.filter((x) => x.i < px.i).pop();
+    if (a) r.antes = a.v;
+    const p = parc.filter((x) => Math.abs(x.de - px.i) < 1500 && x.n * x.valor >= px.v * 0.97 && x.n * x.valor <= px.v * 1.6).sort((a, b) => b.semJuros - a.semJuros || b.n - a.n)[0];
+    if (p) r.parcelas = { n: p.n, valor: p.valor, semJuros: p.semJuros };
+    if (!r.condicao && r.parcelas && r.parcelas.semJuros && r.parcelas.n * r.parcelas.valor > px.v * 1.012 && /pix|[àa] vista/.test(baixo.slice(px.f, px.f + 400))) r.condicao = 'à vista no Pix';
+    // "de" igual ao total parcelado é só o preço no cartão, não um preço antigo
+    if (r.antes && r.parcelas && Math.abs(r.antes - r.parcelas.n * r.parcelas.valor) < r.parcelas.n * 0.02 + 0.5) { const b = perto.filter((x) => x.v > r.antes * 1.01).pop(); r.antes = b ? b.v : 0; }
+  }
+
+  // nome: a linha antes do preço que mais parece nome de produto
+  const linhas = t.slice(0, px ? px.i : 6000).split('\n').map((l) => l.trim()).filter((l) => l.length >= 18 && l.length <= 260 && !/R\$|›|»|https?:|^(visite|ir para|pular|frete|entrega|vendido|avalia|voltar|patrocinado|compre|resultados|conte[uú]do)/i.test(l));
+  let melhor = 0;
+  for (const l of linhas) { const x = lerTitulo(l), p = (x.tipo ? 3 : 0) + (x.marca ? 2 : 0) + (x.modelo ? 1 : 0) + (x.voltagens.length ? 1 : 0) + (l.length > 40 ? 1 : 0); if (p > melhor && x.tipo) { melhor = p; r.titulo = l; } }
+  const li = lerTitulo(r.titulo);
+
+  // ficha: "Rótulo: valor", "Rótulo<tab>valor" ou rótulo numa linha e valor na seguinte
+  const par = (re) => { const m = t.match(new RegExp('(?:^|\\n)[ \\t•*-]*(?:' + re + ')[ \\t]*(?::|\\t|\\n)[ \\t:]*([^\\n\\t]{1,70})', 'i')); return m ? m[1].trim() : ''; };
+  const mod = par('n[uú]mero do modelo|nome do modelo|modelo(?: alfanum[eé]rico)?|c[oó]digo do modelo');
+  r.marca = li.marca || (/^[A-Za-zÀ-ú0-9+& .-]{2,30}$/.test(par('marca')) ? par('marca') : '');
+  r.modelo = li.modelo || (/\d/.test(mod) && mod.length <= 30 ? limparModelo(mod.split(/\s{2,}|,/)[0]) : '');
+  r.tipo = li.tipo;
+  // "Voltagem: 127V" é a opção selecionada; "Voltagem", "127V", "220V" em linhas separadas são só as opções
+  const lista = t.match(/(?:^|\n)[ \t]*(?:voltagem|tens[aã]o)[^\n:\t]{0,20}\n([\s\S]{0,60})/i), sel = t.match(/(?:^|\n)[ \t•*-]*(?:voltagem|tens[aã]o)(?: nominal| do produto)?[ \t]*[:\t][ \t]*([^\n]{2,30})/i);
+  const volt = (s) => (/bivolt|100\s*v?\s*(?:-|a|~)\s*240/i.test(s) ? ['bivolt'] : [/\b(127|110)([.,]0)?\s*v?/i.test(s) && '127', /\b220([.,]0)?\s*v?/i.test(s) && '220'].filter(Boolean));
+  const vs = sel ? volt(sel[1]) : [], vl = lista ? volt(lista[1]) : [], vp = vs.length ? vs : vl.length === 1 ? vl : [];
+  r.voltagens = li.voltagens.length ? li.voltagens : vp;
+  if (!r.voltagens.length && vl.length === 2) r.alertas.push('A página oferece 127 V e 220 V. Marque só a versão que tem este preço.');
+  if (li.voltagens.length === 1 && vp.length === 1 && li.voltagens[0] !== vp[0] && li.voltagens[0] !== 'bivolt') r.alertas.push('O nome diz ' + VOLTAGENS[li.voltagens[0]] + ', mas a página mostra ' + VOLTAGENS[vp[0]] + '. Veja qual opção está selecionada na loja.');
+  const F = [['Capacidade', 'capacidade(?: total| em volume| de lavagem| l[ií]quida)?'], ['Potência', 'pot[eê]ncia(?: nominal)?'], ['Consumo de energia', 'consumo(?: aproximado)? de energia|consumo de energia anual'], ['Programas', 'n[uú]mero de programas|quantidade de programas(?: de lavagens?)?|programas(?: de lavagem)?'], ['Centrifugação', 'velocidade(?: m[aá]xima)? de (?:centrifuga[cç][aã]o|rota[cç][aã]o)'],
+    ['Tela', 'tamanho da tela'], ['Resolução', 'resolu[cç][aã]o'], ['Dimensões', 'dimens[oõ]es(?: do (?:produto|item|artigo))?[^:\\n\\t]{0,30}'], ['Peso', 'peso(?: do (?:produto|item))?'], ['Material', 'material(?: do cesto)?'], ['Cor', 'cor'], ['Garantia', 'garantia(?: do fabricante| do fornecedor)?']];
+  for (const [nome, re] of F) { const x = par(re).replace(/quilogramas?/i, 'kg').replace(/^(\d+(?:[.,]\d+)?)\s*litros?$/i, '$1 L').replace(/(\d)\.0\b/, '$1').replace(/(\d)\s*(?:watts?)$/i, '$1 W'); if (x && x.length <= 60 && !/R\$|ver mais|selecion/i.test(x)) r.ficha.push([nome, x]); }
+  for (const f of li.ficha) if (!r.ficha.some((x) => x[0] === f[0])) r.ficha.unshift(f);
+  const cp = t.match(/(?:cupom|c[oó]digo)\s*:?\s+([A-Z][A-Z0-9]{4,19})\b/); if (cp && /\d/.test(cp[1])) r.cupom = cp[1];
+  return r;
+}
+
+/* ---------- o que rever antes de publicar. grave = precisa confirmar; corrige = campos que o botão muda ---------- */
+export function avisosDaOferta(o) {
+  const l = [], li = lerTitulo(o.titulo), por = (texto, grave, rotulo, corrige) => l.push({ texto, grave: !!grave, rotulo: rotulo || '', corrige: corrige || null });
+  const vs = o.voltagens || [];
+  if (li.voltagens.length && vs.length && !vs.includes('bivolt') && !li.voltagens.includes('bivolt') && li.voltagens.some((v) => !vs.includes(v))) por('O nome diz ' + li.voltagens.map((v) => VOLTAGENS[v]).join(' e ') + ', mas você marcou ' + vs.map((v) => VOLTAGENS[v]).join(' e ') + '. Voltagem errada queima o aparelho.', true);
+  else if (!vs.length && o.tipo && !SEM_TOMADA.has(o.tipo)) por('Falta marcar a voltagem. Confira na loja.', true);
+  const p = o.parcelas;
+  if (p && o.preco > 0) {
+    const total = p.n * p.valor, d = 1 - o.preco / total;
+    if (total < o.preco - p.n * 0.02 - 0.5) por('As parcelas somam ' + reais(total) + ', menos que o preço à vista. Um dos dois está errado.', true);
+    else if (p.semJuros && d > 0.015 && d < 0.21) {
+      if (!o.condicao) por('O preço é menor que o parcelado, então deve valer só no Pix. Preencha a condição.', false, 'Usar “à vista no Pix”', { condicao: 'à vista no Pix' });
+      const cem = Math.round(d * 100), certa = Math.round(o.preco / (1 - cem / 100) / p.n * 100) / 100, dif = Math.abs(certa - p.valor);
+      if (dif > 0.021 && dif < p.valor * 0.0025) por('A parcela pode ser ' + reais(certa) + ': é o valor que bate com ' + cem + '% de desconto no Pix. Confira na loja.', false, 'Usar ' + reais(certa), { valor: certa });
+    } else if (p.semJuros && d >= 0.21) por('Parcelado sem juros sai ' + Math.round(d / (1 - d) * 100) + '% mais caro que à vista. Confira os dois valores.');
+  }
+  if (corte(o) >= 40) por('Desconto de ' + corte(o) + '%: confirme se o produto custava mesmo ' + reais(o.antes) + ' ou se é só o preço de tabela.');
+  if (o.titulo && !o.foto) por('Sem foto, o site mostra um desenho.');
+  if (o.modelo && limparModelo(o.modelo) !== o.modelo) por('Modelo mais limpo: ' + limparModelo(o.modelo) + '. Ajuda a comparar com outras lojas.', false, 'Usar ' + limparModelo(o.modelo), { modelo: limparModelo(o.modelo) });
+  else if (o.titulo && !o.modelo) por('Sem o modelo, o site não compara esta oferta com outras lojas.');
+  const curto = limparNome(o.titulo, o.modelo);
+  if (o.titulo && curto.length >= 12 && curto !== o.titulo && (o.titulo.length > 90 || /\b(127|110|220)\s*v\b|bivolt/i.test(o.titulo))) por('Nome mais curto: “' + curto + '”.', false, 'Usar este nome', { titulo: curto });
+  return l;
 }
 
 /* ---------- confere e arruma a oferta antes de gravar (o servidor usa isto; nada entra sem passar aqui) ---------- */

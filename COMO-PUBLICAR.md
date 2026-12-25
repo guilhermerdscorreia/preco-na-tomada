@@ -36,9 +36,9 @@ O painel fica em `/admin`. O usuário pode ser qualquer palavra; o que vale é a
 
 ## 5. Cadastrar uma oferta
 
-1. No painel, abra **Adicionar oferta** e cole o link e o nome do produto. Marca, modelo, tipo, voltagem e ficha são preenchidos pelo nome.
+1. Na página do produto, selecione do nome até a ficha técnica (ou tudo, com Ctrl+A) e copie. No painel, abra **Adicionar oferta** e cole em **Jeito rápido**. Nome, preços, parcelas, voltagem, modelo e ficha são preenchidos. Depois cole o link.
 2. **Confira a voltagem na página da loja.** É a informação mais importante do site: um aparelho 127 V ligado em 220 V pode queimar.
-3. Digite o preço que aparece na loja agora e publique. A oferta entra no ar na hora.
+3. Compare os preços com a loja, resolva os pontos do quadro amarelo e publique. A oferta entra no ar na hora.
 4. Mesmo produto em outra loja: use **Adicionar outra loja**. Com a mesma marca e o mesmo modelo, as ofertas viram uma página só, com comparação.
 
 **Preço de antes:** use o preço que o produto costumava ter, não um valor de tabela que ninguém cobra. O desconto do site é calculado em cima dele.

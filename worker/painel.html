@@ -20,6 +20,8 @@
   <h1 id="tit-form">Adicionar oferta</h1>
   <div class="duas"><form id="form" autocomplete="off">
     <input type="hidden" id="f-id"><input type="hidden" id="f-criadoEm">
+    <div class="colar"><label class="campo"><span>Jeito rápido: cole aqui o texto da página da loja</span><textarea id="f-pagina" rows="3" placeholder="Na página do produto, selecione do nome até a ficha técnica (ou tudo, com Ctrl+A), copie com Ctrl+C e cole aqui"></textarea></label>
+      <div id="lido" class="lido" role="status" hidden></div></div>
     <fieldset><legend>1. O produto</legend>
       <label class="campo"><span>Link da loja</span><input id="f-link" type="url" placeholder="https://www.amazon.com.br/dp/..." required></label>
       <p id="aviso-link" class="aviso-link" hidden></p>
@@ -48,6 +50,7 @@
       <label class="campo"><span>Aviso em destaque</span><input id="f-aviso" maxlength="80" placeholder="Só até hoje, últimas unidades"></label>
       <label class="marcar"><input type="checkbox" id="f-destaque"> Mostrar primeiro na página inicial</label>
     </fieldset>
+    <div id="avisos" class="avisos" hidden><h2>Antes de publicar, veja</h2><ul></ul></div>
     <ul id="erros" class="erros" hidden></ul>
     <div class="linha final"><button class="botao" type="submit" id="bt-salvar">Publicar oferta</button><button class="botao-leve" type="button" id="bt-limpar">Limpar</button></div>
   </form>

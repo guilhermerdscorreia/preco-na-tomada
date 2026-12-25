@@ -5,7 +5,7 @@ import {
   filtrar, montarLista, escreverFiltros, destaqueHTML, pecaHTML, precoHTML, antesHTML, nomeHTML, tomadasHTML, fotoHTML, fotoPermitida, parcelasTexto, linkLoja, botaoTexto
 } from '../site/js/nucleo.js';
 
-const VERSAO = '7';
+const VERSAO = '8';
 const POR_PAGINA = 24;
 const svgTomada = '<svg viewBox="0 0 40 26" aria-hidden="true">' + TOMADA + '</svg>';
 const ld = (o) => '<script type="application/ld+json">' + JSON.stringify(o).replace(/</g, '\\u003c') + '</script>';

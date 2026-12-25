@@ -1,6 +1,6 @@
 // Painel: cadastro, conferência de preço, pedidos, números e configurações.
 import { CATEGORIAS, TIPOS, LOJAS, VOLTAGENS, HORAS_CONFERIR, HORAS_VALIDADE, DIAS_NO_AR, esc, reais, numero, semAcento, quando, horasDesde, precoVencido, ehPublica, corte,
-  arrumarOferta, agrupar, pecaHTML, fotoHTML, fotoPermitida, linkFinal, lojaDoLink, problemaNoLink, lerTitulo, parcelasTexto } from './nucleo.js';
+  arrumarOferta, agrupar, pecaHTML, fotoHTML, fotoPermitida, linkFinal, lojaDoLink, problemaNoLink, lerTitulo, lerPagina, limparNome, avisosDaOferta, parcelasTexto } from './nucleo.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 let D = { ofertas: [], config: {}, pedidos: [], cliques: [], lugares: [], visitas: [], postados: [], recursos: {} };
@@ -51,7 +51,7 @@ function listaOfertas() {
   $('#lista-of').innerHTML = l.map((o) => {
     const h = horasDesde(o.conferidoEm), estado = o.acabou ? '<b>Marcada como acabou</b>' : h > DIAS_NO_AR * 24 ? '<b>Fora do ar: sem conferência há mais de ' + DIAS_NO_AR + ' dias</b>' : h > HORAS_VALIDADE ? '<b>Preço escondido: confira de novo</b>' : h > HORAS_CONFERIR ? '<b>Conferir hoje</b>' : '<span class="no-ar">No ar</span>';
     return '<div class="of" data-id="' + esc(o.id) + '"><div class="of-foto">' + fotoHTML(o) + '</div><div><p class="of-nome"><a href="/oferta/' + esc(o.slug) + '" target="_blank" rel="noopener">' + esc(o.titulo) + '</a></p><p class="of-info">' + estado + '<span>' + esc(o.loja) + '</span><span>' + (o.voltagens.map((v) => VOLTAGENS[v]).join(' e ') || 'sem voltagem') + '</span>' +
-      (corte(o) ? '<span>-' + corte(o) + '%</span>' : '') + '<span>conferido ' + quando(o.conferidoEm) + '</span>' + (cl.get(o.id) ? '<span>' + cl.get(o.id) + ' toques em 7 dias</span>' : '') + (post.has(o.id) ? '<span>no Telegram ' + quando(post.get(o.id)) + '</span>' : '') + '</p></div>' +
+      (corte(o) ? '<span>-' + corte(o) + '%</span>' : '') + '<span>conferido ' + quando(o.conferidoEm) + '</span>' + (cl.get(o.id) ? '<span>' + cl.get(o.id) + ' toques em 7 dias</span>' : '') + ((n) => (n ? '<button type="button" class="rever" data-a="editar">' + n + (n === 1 ? ' ponto' : ' pontos') + ' para rever</button>' : ''))(o.acabou ? 0 : avisosDaOferta(o).length) + (post.has(o.id) ? '<span>no Telegram ' + quando(post.get(o.id)) + '</span>' : '') + '</p></div>' +
       '<form class="of-preco"><label class="so-leitor" for="p-' + o.id + '">Preço de agora</label><input id="p-' + o.id + '" inputmode="decimal" value="' + String(o.preco.toFixed(2)).replace('.', ',') + '"><button class="botao" type="submit">Conferi</button></form>' +
       '<div class="of-acoes"><a href="' + esc(linkFinal(o, D.config) || '#') + '" target="_blank" rel="noopener">Abrir na loja</a><button type="button" data-a="editar">Editar</button><button type="button" data-a="loja">Adicionar outra loja</button><button type="button" data-a="zap">Copiar para WhatsApp</button>' +
       (D.recursos.telegram ? '<button type="button" data-a="postar">Postar no Telegram</button>' : '') + (o.acabou ? '' : '<button type="button" data-a="acabou">Acabou</button>') + '<button type="button" class="perigo" data-a="apagar">Apagar</button></div></div>';
@@ -104,7 +104,7 @@ function preencher(o) {
   $('#f-n').value = o.parcelas ? o.parcelas.n : ''; $('#f-valor').value = o.parcelas ? br(o.parcelas.valor) : ''; $('#f-semJuros').checked = o.parcelas ? o.parcelas.semJuros : true;
   $('#f-ficha').value = (o.ficha || []).map((f) => f[0] + ': ' + f[1]).join('\n');
   $('#tit-form').textContent = o.id ? 'Editar oferta' : 'Adicionar oferta'; $('#bt-salvar').textContent = o.id ? 'Salvar alterações' : 'Publicar oferta';
-  $('#erros').hidden = true; $('#catalogo').hidden = true; conferirLink(); previa();
+  $('#erros').hidden = true; $('#catalogo').hidden = true; $('#lido').hidden = true; $('#f-pagina').value = ''; conferirLink(); previa();
 }
 const limpar = () => preencher({});
 $('#bt-limpar').addEventListener('click', limpar);
@@ -130,7 +130,25 @@ function lerNome() {
   if (r.ficha.length && !$('#f-ficha').value.trim()) $('#f-ficha').value = r.ficha.map((f) => f[0] + ': ' + f[1]).join('\n');
   previa();
 }
-$('#bt-ler').addEventListener('click', lerNome);
+$('#bt-ler').addEventListener('click', () => { lerNome(); const t = $('#f-titulo').value.trim(); if (t) { $('#f-titulo').value = limparNome(t, $('#f-modelo').value.trim()); previa(); } });
+/* texto da página da loja: preenche o que achar e diz o que faltou */
+function lerTextoDaPagina() {
+  const r = lerPagina($('#f-pagina').value), cx = $('#lido');
+  if (!r.titulo && !r.preco) { cx.innerHTML = '<p class="alerta">Não achei nome nem preço nesse texto. Copie a partir do nome do produto, na página da loja.</p>'; cx.hidden = false; return; }
+  const poe = (k, v) => { if (v) $('#f-' + k).value = v; return !!v; }, achei = [], falta = [], anota = (nome, ok) => (ok ? achei : falta).push(nome);
+  if (r.link && !$('#f-link').value) $('#f-link').value = r.link;
+  anota('nome', poe('titulo', r.titulo && limparNome(r.titulo, r.modelo))); anota('marca', poe('marca', r.marca)); anota('modelo', poe('modelo', r.modelo)); anota('tipo', poe('tipo', r.tipo));
+  anota('preço', poe('preco', br(r.preco))); anota('preço de antes', poe('antes', br(r.antes))); anota('condição', poe('condicao', r.condicao)); if (poe('cupom', r.cupom)) achei.push('cupom');
+  if (r.parcelas) { $('#f-n').value = r.parcelas.n; $('#f-valor').value = br(r.parcelas.valor); $('#f-semJuros').checked = r.parcelas.semJuros; } anota('parcelas', !!r.parcelas);
+  if (r.voltagens.length) $$('[name=volt]').forEach((x) => { x.checked = r.voltagens.includes(x.value); }); anota('voltagem', r.voltagens.length > 0);
+  if (r.ficha.length) $('#f-ficha').value = r.ficha.map((f) => f[0] + ': ' + f[1]).join('\n'); anota('ficha técnica', r.ficha.length > 0);
+  cx.innerHTML = '<p><strong>Preenchi:</strong> ' + achei.join(', ') + '. Compare cada um com a loja.</p>' + (falta.length ? '<p><strong>Não achei:</strong> ' + falta.join(', ') + '.</p>' : '') + r.alertas.map((a) => '<p class="alerta">' + esc(a) + '</p>').join('') +
+    (r.titulo && limparNome(r.titulo, r.modelo) !== r.titulo ? '<p>Encurtei o nome. <button type="button" id="nome-original">Usar o nome da loja</button></p>' : '');
+  cx.hidden = false; $('#f-pagina').value = '';
+  const b = $('#nome-original'); if (b) b.onclick = () => { $('#f-titulo').value = r.titulo.slice(0, 160); previa(); b.closest('p').remove(); };
+  conferirLink(); previa(); if (!$('#f-link').value) $('#f-link').focus();
+}
+$('#f-pagina').addEventListener('input', () => { clearTimeout(lerTextoDaPagina.t); lerTextoDaPagina.t = setTimeout(() => { if ($('#f-pagina').value.trim().length > 25) lerTextoDaPagina(); }, 250); });
 $('#f-titulo').addEventListener('paste', () => setTimeout(lerNome, 0));
 $('#bt-catalogo').addEventListener('click', async () => {
   const link = $('#f-link').value, busca = /\/p\/MLB\d+/i.test(link) ? link : $('#f-titulo').value.trim(), cx = $('#catalogo');
@@ -159,8 +177,21 @@ $('#f-arquivo').addEventListener('change', async (e) => {
     $('#f-foto').value = d.foto; conferirFoto(); previa(); recado('Foto enviada.');
   } catch (x) { recado(x.message || 'Não foi possível usar esta foto.', true); }
 });
+let AVISOS = [];
+function mostrarAvisos(oferta) {
+  const vazio = !oferta.titulo || !(oferta.preco > 0);
+  AVISOS = vazio ? [] : avisosDaOferta(oferta);
+  const cx = $('#avisos'); cx.hidden = !AVISOS.length;
+  $('ul', cx).innerHTML = AVISOS.map((a, i) => '<li' + (a.grave ? ' class="grave"' : '') + '>' + esc(a.texto) + (a.rotulo ? '<br><button type="button" data-aviso="' + i + '">' + esc(a.rotulo) + '</button>' : '') + '</li>').join('');
+}
+$('#avisos').addEventListener('click', (e) => {
+  const a = AVISOS[e.target.dataset.aviso]; if (!a) return;
+  for (const k in a.corrige) $('#f-' + k).value = k === 'valor' ? br(a.corrige[k]) : a.corrige[k];
+  previa();
+});
 function previa() {
   const { oferta } = arrumarOferta({ ...lerForm(), conferidoEm: new Date().toISOString() });
+  mostrarAvisos(oferta);
   oferta.id = oferta.id || 'previa'; oferta.titulo = oferta.titulo || 'Nome do produto'; oferta.href = '#adicionar'; oferta.loja = oferta.loja || 'Amazon';
   if (!oferta.preco) oferta.preco = 0;
   $('#previa').innerHTML = pecaHTML(agrupar([oferta])[0]);
@@ -174,6 +205,8 @@ $('#form').addEventListener('submit', async (e) => {
   if (igual && !erros.length) erros.push('Este link já está na oferta “' + igual.titulo + '”. Edite aquela em vez de criar outra.');
   cx.innerHTML = erros.map((x) => '<li>' + esc(x) + '</li>').join(''); cx.hidden = !erros.length;
   if (erros.length) return;
+  const graves = AVISOS.filter((a) => a.grave);
+  if (graves.length && !confirm('Antes de publicar:\n\n' + graves.map((a) => '• ' + a.texto).join('\n') + '\n\nPublicar mesmo assim?')) return;
   $('#bt-salvar').disabled = true;
   const r = await mandar('oferta', b);
   $('#bt-salvar').disabled = false;
