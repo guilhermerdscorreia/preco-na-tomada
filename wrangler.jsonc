@@ -1,0 +1,12 @@
+// Configuração do Cloudflare. A pasta site/ é entregue direto; o resto passa por worker/index.js.
+{
+  "name": "preco-na-tomada",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./site" },
+  "durable_objects": { "bindings": [{ "name": "BANCO", "class_name": "Banco" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Banco"] }],
+  // a cada 6 horas: anota os preços do dia e posta no Telegram (se estiver ligado no painel)
+  "triggers": { "crons": ["23 */6 * * *"] },
+  "observability": { "enabled": true }
+}
