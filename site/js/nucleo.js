@@ -80,7 +80,8 @@ export function slugify(t, max) {
   if (max && s.length > max) s = s.slice(0, max).replace(/-[^-]*$/, '');
   return s;
 }
-export const reais = (v) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// espaço que não quebra: o "R$" nunca fica numa linha e o número na outra
+export const reais = (v) => 'R$\u00a0' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /* aceita "R$ 1.299,90", "1299,9", "1.299" e "1299.90" */
 export function numero(v) {
   if (typeof v === 'number') return isFinite(v) ? Math.round(v * 100) / 100 : 0;
