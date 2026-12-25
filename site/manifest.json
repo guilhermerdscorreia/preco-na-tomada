@@ -1,2 +1,2 @@
-{ "name": "Preço na Tomada", "short_name": "Preço na Tomada", "start_url": "/", "display": "standalone", "background_color": "#ffffff", "theme_color": "#ffffff", "lang": "pt-BR",
+{ "name": "Choque de Preço", "short_name": "Choque de Preço", "start_url": "/", "display": "standalone", "background_color": "#ffffff", "theme_color": "#ffffff", "lang": "pt-BR",
   "icons": [{ "src": "/img/icone-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/img/icone-512.png", "sizes": "512x512", "type": "image/png" }] }

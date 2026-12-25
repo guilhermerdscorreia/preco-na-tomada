@@ -23,7 +23,7 @@ O painel fica em `/admin`. O usuário pode ser qualquer palavra; o que vale é a
 
 ## 3. Colocar o domínio
 
-1. Registre o domínio no [registro.br](https://registro.br).
+1. Registre `choquedepreco.com.br` no [registro.br](https://registro.br).
 2. Adicione o domínio ao Cloudflare e troque os servidores DNS no Registro.br pelos que o Cloudflare indicar.
 3. No projeto, abra **Settings**, depois **Domains & Routes**, e adicione o domínio.
 4. Para receber e-mail em `contato@`, ative o **Email Routing**, como no site de livros.

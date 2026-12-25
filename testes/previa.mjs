@@ -21,7 +21,7 @@ const fonte = readFileSync(new URL('../site/fonts/archivo.woff2', import.meta.ur
 const limpa = (s) => s.replaceAll('/img/eletros.svg#', '#');
 const dados = limpa(JSON.stringify({ paginas, ofertas })).replace(/</g, '\\u003c');
 const html = `<!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Prévia do Preço na Tomada</title>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Prévia do Choque de Preço</title>
 <meta name="claude:search" content="Prévia navegável de um site brasileiro de ofertas de eletrodomésticos, com produtos, marcas e preços inventados. A pessoa escolhe a tomada da casa, 127 V ou 220 V, filtra as ofertas, compara lojas e vê histórico de preço. Visual branco com tomadas desenhadas em branco e vermelho.">
 <style>${ler('css/site.css').replace('/fonts/archivo.woff2', 'data:font/woff2;base64,' + fonte)}
 :root{color-scheme:light}.previa-aviso{background:#fdf1c4;color:#1c2b34;padding:9px 16px;text-align:center;font-size:.92rem}.previa-nota{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1c2b34;color:#fff;padding:12px 20px;border-radius:4px;font-weight:600;z-index:9;width:max-content;max-width:92vw}</style></head><body>
