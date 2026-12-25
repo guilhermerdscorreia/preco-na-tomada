@@ -138,6 +138,23 @@ export function agrupar(ofertas) {
     g.slug = antiga.slug || slugOferta(antiga); return g; });
 }
 
+/* ---------- busca: aceita junto ou separado, singular ou plural, com ou sem acento, e os nomes mais usados ---------- */
+const TAMBEM = { 'air-fryer': 'airfryer fritadeira eletrica sem oleo', cafeteira: 'maquina de cafe expresso espresso', 'micro-ondas': 'microondas micro', 'forno-eletrico': 'forninho', mixer: 'processador triturador', 'panela-eletrica': 'panela de arroz pressao',
+  grill: 'sanduicheira misteira torradeira', 'purificador-agua': 'bebedouro filtro', geladeira: 'refrigerador', freezer: 'congelador cervejeira', frigobar: 'mini geladeira adega', fogao: 'fogao a gas', lavadora: 'maquina de lavar roupa lava roupas tanquinho',
+  'lava-e-seca': 'lavadora secadora maquina de lavar roupa', 'lava-loucas': 'maquina de lavar louca', aspirador: 'aspirador de po vassoura', 'robo-aspirador': 'aspirador robo de limpeza', 'alta-pressao': 'lava jato', ferro: 'ferro de passar vaporizador passadeira', 'ar-condicionado': 'split inverter',
+  ventilador: 'circulador de ar', 'purificador-ar': 'umidificador desumidificador', soundbar: 'sound bar home theater', 'caixa-de-som': 'caixinha alto falante bluetooth', fone: 'headphone headset earbuds fone de ouvido', streaming: 'tv box stick', projetor: 'data show', tv: 'televisao televisor smart tv', celular: 'smartphone telefone', notebook: 'laptop tablet monitor computador' };
+const LIGACAO = new Set('a o as os e de da do das dos em no na nos nas para pra por com um uma ate'.split(' '));
+export function textoDeBusca(o) {
+  const t = TIPOS[o.tipo] || {}, v = o.voltagens || [];
+  const txt = ' ' + semAcento([o.titulo, o.marca, o.modelo, t.nome, t.plural, TAMBEM[o.tipo], o.loja, v.includes('127') || v.includes('bivolt') ? '127v 110v' : '', v.includes('220') || v.includes('bivolt') ? '220v' : '', v.includes('bivolt') ? 'bivolt' : ''].join(' ')).replace(/[^a-z0-9]+/g, ' ') + ' ';
+  return { txt, junto: txt.replace(/ /g, '') };
+}
+export function termosDeBusca(q) {
+  const l = semAcento(q).split(/[^a-z0-9]+/).filter(Boolean), uteis = l.filter((t) => !LIGACAO.has(t));
+  return (uteis.length ? uteis : l).map((t) => [t, t.replace(/oes$/, 'ao'), t.replace(/([rz])es$/, '$1'), t.replace(/s$/, '')].filter((x, i, a) => x.length > 1 && a.indexOf(x) === i));
+}
+export const achou = (o, termos) => { const { txt, junto } = textoDeBusca(o); return termos.every((v) => v.some((t) => txt.includes(t.length < 3 ? ' ' + t : t) || (t.length > 4 && junto.includes(t)))); };
+
 /* ---------- filtros e ordem (iguais no servidor e no navegador) ---------- */
 export const ORDENS = { corte: 'Maior desconto', menor: 'Menor preço', maior: 'Maior preço', novas: 'Mais recentes' };
 export function lerFiltros(p) {
@@ -153,9 +170,9 @@ export function escreverFiltros(f) {
   return s ? '?' + s : '';
 }
 export function filtrar(ofertas, f) {
-  const termos = semAcento(f.q).split(/[^a-z0-9]+/).filter(Boolean);
+  const termos = termosDeBusca(f.q);
   const l = ofertas.filter((o) => servePara(o, f.v) && (!f.loja || o.loja === f.loja) && (!f.tipo || o.tipo === f.tipo) && (!f.ate || (o.preco <= f.ate && !precoVencido(o))) &&
-    (!termos.length || ((txt) => termos.every((t) => txt.includes(t)))(semAcento([o.titulo, o.marca, o.modelo, (TIPOS[o.tipo] || {}).nome, o.loja].join(' ')))));
+    (!termos.length || achou(o, termos)));
   const g = agrupar(l), novo = (x) => Math.max(...x.ofertas.map((o) => Date.parse(o.criadoEm) || 0));
   const venc = (a, b) => precoVencido(a.melhor) - precoVencido(b.melhor);
   const ord = {
@@ -263,14 +280,18 @@ export function arrumarOferta(b) {
 /* nome do produto sem separar o número da medida na quebra de linha ("5,5 L", "12.000 BTU") */
 export const nomeHTML = (t) => esc(t).replace(/(\d) (?=(?:l|w|v|kg|g|cm|mm|m|hz|btus?|litros?|polegadas|bocas|bar|pás|canais)\b)/gi, '$1\u00a0').replace(/\b(R\$) /g, '$1\u00a0');
 export const TOMADA = '<path class="t-corpo" d="M9 2h22l8 11-8 11H9L1 13z"/><circle class="t-furo" cx="12" cy="11.4" r="2.5"/><circle class="t-furo" cx="20" cy="15.6" r="2.5"/><circle class="t-furo" cx="28" cy="11.4" r="2.5"/>';
+// aparelhos a bateria ou com carregador que serve em qualquer tomada: não faz sentido pedir a voltagem
+const SEM_TOMADA = new Set(['fone', 'celular', 'notebook', 'streaming', 'eletronico']);
 export function tomadasHTML(o) {
   const l = o.voltagens || [];
+  if (!l.length && SEM_TOMADA.has(o.tipo)) return '<p class="volts"></p>';
   if (!l.length) return '<p class="volts volts-duvida">Confirme a voltagem na loja</p>';
   return '<p class="volts">' + l.map((v) => '<span class="volt volt-' + v + '"><svg viewBox="0 0 40 26" aria-hidden="true">' + TOMADA + '</svg>' + VOLTAGENS[v] + '</span>').join('') + '</p>';
 }
+export const antesHTML = (o) => '<s class="antes"><span class="so-leitor">Antes: </span>' + reais(o.antes) + '</s>';
 export function precoHTML(v) {
   const [r, c] = Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).split(',');
-  return '<strong class="preco" aria-label="' + esc(reais(v)) + '"><span aria-hidden="true"><small>R$</small>' + r + '<sup>,' + c + '</sup></span></strong>';
+  return '<strong class="preco"><span class="so-leitor">' + reais(v) + '</span><span aria-hidden="true"><small>R$</small>' + r + '<sup>,' + c + '</sup></span></strong>';
 }
 const HOSTS_FOTO = /^(http2\.mlstatic\.com|a-static\.mlcdn\.com\.br|i\.mlcdn\.com\.br|m\.magazineluiza\.com\.br)$/i;
 export const fotoPermitida = (u) => { const x = url(u); return !!x && x.protocol === 'https:' && HOSTS_FOTO.test(x.hostname); };
@@ -296,7 +317,7 @@ export function pecaHTML(g) {
     '<a class="peca-foto" href="' + href + '" tabindex="-1" aria-hidden="true">' + fotoHTML(o) + (p >= 5 ? '<span class="corte">-' + p + '%</span>' : '') + '</a>' +
     '<h3 class="peca-nome"><a href="' + href + '">' + nomeHTML(o.titulo) + '</a></h3>' + tomadasHTML(o) +
     (venc ? '<p class="sem-preco">Preço em conferência</p><p class="cond">Veja o valor de agora direto na loja.</p>'
-      : '<div class="valor">' + (o.antes ? '<s class="antes">' + reais(o.antes) + '</s>' : '') + precoHTML(o.preco) + '</div>' +
+      : '<div class="valor">' + (o.antes ? antesHTML(o) : '') + precoHTML(o.preco) + '</div>' +
         '<p class="cond">' + esc([o.condicao, parcelasTexto(o)].filter(Boolean).join(', ')) + '</p>') +
     (o.menor && !venc ? '<p class="terra">Menor preço desde ' + dataBR(o.menor).slice(0, 5) + '</p>' : '') +
     (o.aviso ? '<p class="aviso">' + esc(o.aviso) + '</p>' : '') +
@@ -309,7 +330,7 @@ export function destaqueHTML(g) {
   const o = g.melhor;
   return '<section class="larg destaque" aria-label="Oferta em destaque"><a class="destaque-foto" href="/oferta/' + g.slug + '" tabindex="-1" aria-hidden="true">' + fotoHTML(o, true) + (corte(o) >= 5 ? '<span class="corte">-' + corte(o) + '%</span>' : '') + '</a>' +
     '<div class="destaque-texto"><h2><a href="/oferta/' + g.slug + '">' + nomeHTML(o.titulo) + '</a></h2>' + tomadasHTML(o) + (o.ficha.length ? '<dl class="ficha-curta">' + o.ficha.slice(0, 3).map((x) => '<div><dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd></div>').join('') + '</dl>' : '') + '</div>' +
-    '<div class="destaque-preco">' + (o.antes ? '<s class="antes">' + reais(o.antes) + '</s>' : '') + precoHTML(o.preco) + '<p class="cond">' + esc([o.condicao, parcelasTexto(o)].filter(Boolean).join(', ')) + '</p>' +
+    '<div class="destaque-preco">' + (o.antes ? antesHTML(o) : '') + precoHTML(o.preco) + '<p class="cond">' + esc([o.condicao, parcelasTexto(o)].filter(Boolean).join(', ')) + '</p>' +
     (o.menor ? '<p class="terra">Menor preço desde ' + dataBR(o.menor).slice(0, 5) + '</p>' : '') + linkLoja(o, 'destaque', 'botao') + botaoTexto(o) + '</a><p class="conferido">Conferido ' + quando(o.conferidoEm) + '</p></div></section>';
 }
 /* o que o início e as listas mostram: o destaque (só no início, sem outros filtros) e o resto, sem repetir */

@@ -2,10 +2,10 @@
 import { MARCA } from '../site/js/marca.js';
 import {
   esc, reais, slugify, CATEGORIAS, TIPOS, LOJAS, ORDENS, VOLTAGENS, TOMADA, DIAS_HISTORICO, categoria, corte, precoVencido, quando, dataBR, diaSP,
-  filtrar, montarLista, escreverFiltros, destaqueHTML, pecaHTML, precoHTML, nomeHTML, tomadasHTML, fotoHTML, fotoPermitida, parcelasTexto, linkLoja, botaoTexto
+  filtrar, montarLista, escreverFiltros, destaqueHTML, pecaHTML, precoHTML, antesHTML, nomeHTML, tomadasHTML, fotoHTML, fotoPermitida, parcelasTexto, linkLoja, botaoTexto
 } from '../site/js/nucleo.js';
 
-const VERSAO = '6';
+const VERSAO = '7';
 const POR_PAGINA = 24;
 const svgTomada = '<svg viewBox="0 0 40 26" aria-hidden="true">' + TOMADA + '</svg>';
 const ld = (o) => '<script type="application/ld+json">' + JSON.stringify(o).replace(/</g, '\\u003c') + '</script>';
@@ -32,7 +32,7 @@ export function moldura(p) {
     '<link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/css/site.css?v=' + VERSAO + '">' + (p.lds || []).map(ld).join('') + '</head><body>' +
     '<a class="pular" href="#conteudo">Pular para o conteúdo</a>' +
     '<header class="topo"><div class="larg topo-linha"><a class="marca" href="/"><svg viewBox="0 0 40 26" aria-hidden="true">' + TOMADA + '</svg><span>' + esc(MARCA.nome) + '</span></a>' +
-    '<form class="busca" action="/" role="search"><label class="so-leitor" for="q">Buscar produto</label><input id="q" name="q" type="search" placeholder="Busque por produto, marca ou modelo" value="' + esc(p.q || '') + '" autocomplete="off"><button type="submit">Buscar</button></form></div>' +
+    '<form class="busca" action="/" role="search"><label class="so-leitor" for="q">Buscar produto</label><input id="q" name="q" type="search" placeholder="Produto ou marca" value="' + esc(p.q || '') + '" autocomplete="off"><button type="submit">Buscar</button></form></div>' +
     '<nav class="larg secoes" aria-label="Categorias"><ul>' + CATEGORIAS.map((c) => '<li><a href="/categoria/' + c.cod + '"' + (ativa === c.cod ? ' aria-current="page"' : '') + '>' + esc(c.nome) + '</a></li>').join('') + '<li><a href="/voltagem"' + (ativa === 'voltagem' ? ' aria-current="page"' : '') + '>127 ou 220?</a></li></ul></nav></header>' +
     '<main id="conteudo">' + p.corpo + '</main>' +
     '<footer class="rodape"><div class="larg rodape-grade"><div><p class="rodape-marca">' + esc(MARCA.nome) + '</p><p>Você compra na loja, não aqui. Se comprar por um dos nossos links, a loja nos paga uma comissão e o seu preço continua o mesmo.</p>' +
@@ -141,7 +141,7 @@ export function produto(ix, g, hist, origem) {
   const volts = [...new Set(g.ofertas.flatMap((x) => x.voltagens))];
   const compra = no ? '<div class="compra">' + tomadasHTML(o) + '<p class="alerta-volt" id="alerta-volt" data-opcoes="' + esc(JSON.stringify(g.ofertas.map((x) => ({ v: x.voltagens, na: LOJAS[x.loja].na, preco: precoVencido(x) ? '' : reais(x.preco) })))) + '" hidden></p>' +
     (venc ? '<p class="sem-preco">Preço em conferência</p><p class="cond">Anotamos o preço ' + quando(o.conferidoEm) + ' e ele pode ter mudado. Veja o valor de agora direto na loja.</p>'
-      : '<div class="valor">' + (o.antes ? '<s class="antes">' + reais(o.antes) + '</s>' : '') + precoHTML(o.preco) + (corte(o) >= 5 ? '<span class="corte">-' + corte(o) + '%</span>' : '') + '</div><p class="cond">' + esc([o.condicao, parcelasTexto(o, true)].filter(Boolean).join(', ')) + '</p>') +
+      : '<div class="valor">' + (o.antes ? antesHTML(o) : '') + precoHTML(o.preco) + (corte(o) >= 5 ? '<span class="corte">-' + corte(o) + '%</span>' : '') + '</div><p class="cond">' + esc([o.condicao, parcelasTexto(o, true)].filter(Boolean).join(', ')) + '</p>') +
     (o.cupom && !venc ? '<p class="cupom">Use o cupom <button type="button" class="copiar" data-copiar="' + esc(o.cupom) + '">' + esc(o.cupom) + '</button></p>' : '') +
     (o.menor && !venc ? '<p class="terra">Menor preço desde ' + dataBR(o.menor).slice(0, 5) + '</p>' : '') + (o.aviso ? '<p class="aviso">' + esc(o.aviso) + '</p>' : '') +
     linkLoja(o, 'produto', 'botao botao-grande') + botaoTexto(o) + '</a><p class="conferido">Conferido ' + quando(o.conferidoEm) + '. O preço que vale é o da loja na hora da compra.</p></div>'

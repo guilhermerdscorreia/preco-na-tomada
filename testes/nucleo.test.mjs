@@ -35,4 +35,13 @@ for (const [t, v] of [['R$ 1.299,90', 1299.9], ['1.299', 1299], ['1299.90', 1299
 assert.equal(n.arrumarOferta(o({ antes: 90 })).oferta.antes, 0, 'preço de antes menor que o de hoje não vira desconto');
 // nada digitado vira código na página
 assert.equal(/<img src=x/.test(n.pecaHTML(n.agrupar([o({ titulo: '<img src=x onerror=alert(1)>', aviso: '"><script>' })])[0])), false);
+// busca: do jeito que as pessoas escrevem
+const cat = [['Fritadeira sem óleo Lumar 5 L', 'air-fryer', ['127']], ['Micro-ondas Casavel 32 litros', 'micro-ondas', ['220']], ['Geladeira Frost Free 400 litros', 'geladeira', ['127']], ['Fogão 5 bocas', 'fogao', ['bivolt']], ['Smart TV 50 polegadas', 'tv', ['bivolt']],
+  ['Ar-condicionado split 12.000 BTU', 'ar-condicionado', ['220']], ['Ventilador de coluna', 'ventilador', ['127']], ['Lavadora de roupas 13 kg', 'lavadora', ['220']], ['Fone sem fio Visora', 'fone', []], ['Robô aspirador Lumar', 'robo-aspirador', ['bivolt']]].map((x, i) => o({ id: 'c' + i, titulo: x[0], tipo: x[1], voltagens: x[2], marca: '', modelo: '' }));
+const acha = (q) => n.filtrar(cat, { q, ordem: 'corte' }).map((g) => g.melhor.tipo);
+for (const [q, t] of [['airfryer', 'air-fryer'], ['Air Fryer', 'air-fryer'], ['air fryers', 'air-fryer'], ['microondas', 'micro-ondas'], ['micro ondas', 'micro-ondas'], ['geladeiras', 'geladeira'], ['refrigerador', 'geladeira'], ['fogões', 'fogao'], ['televisão', 'tv'], ['TVs', 'tv'], ['tv 50', 'tv'],
+  ['arcondicionado', 'ar-condicionado'], ['ventiladores', 'ventilador'], ['máquina de lavar', 'lavadora'], ['geladeira para 127', 'geladeira'], ['fones', 'fone'], ['robo aspirador', 'robo-aspirador']]) assert.deepEqual(acha(q), [t], 'busca por ' + q);
+assert.deepEqual(acha('bicicleta'), []); assert.deepEqual(acha('geladeira 220'), [], 'não mostra geladeira 127 para quem escreve 220');
+// aparelho a bateria não pede voltagem; os outros, sim
+assert.equal(n.tomadasHTML(cat[8]).includes('Confirme'), false); assert.equal(n.tomadasHTML(o({ tipo: 'geladeira', voltagens: [] })).includes('Confirme'), true);
 console.log('Tudo certo.');

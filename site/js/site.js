@@ -57,6 +57,19 @@ if (prat && form) {
   else if (salva === '127' || salva === '220') escolherVolt(salva);
 }
 
+/* ---------- início ainda sem ofertas: a tomada escolhida também fica guardada ---------- */
+if (!form) {
+  const soq = $$('.soquete'), marcar = (v) => soq.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.volt === v)));
+  const u = new URLSearchParams(location.search).get('v');
+  if (u === '127' || u === '220') guardar('tomada', u);
+  if (soq.length && ler('tomada')) marcar(ler('tomada'));
+  soq.forEach((x) => {
+    const tocar = (e) => { e.preventDefault(); const v = x.getAttribute('aria-pressed') === 'true' ? '' : x.dataset.volt; guardar('tomada', v); marcar(v); };
+    x.addEventListener('click', tocar);
+    x.addEventListener('keydown', (e) => { if (e.key === ' ') tocar(e); });
+  });
+}
+
 /* ---------- página do produto: avisa se não serve na tomada da casa ---------- */
 const alerta = $('#alerta-volt'), casa = ler('tomada');
 if (alerta && (casa === '127' || casa === '220')) {
