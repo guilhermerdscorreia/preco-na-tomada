@@ -121,9 +121,13 @@ export class Banco extends DurableObject {
     const k = que + '|' + ip, agora = Date.now(), l = (this.limites.get(k) || []).filter((t) => t > agora - 36e5);
     if (l.length >= max) return false;
     l.push(agora); this.limites.set(k, l);
-    if (this.limites.size > 8000) this.limites.clear();
+    if (this.limites.size > 8000) for (const x of this.limites.keys()) if (!x.startsWith('senha|')) this.limites.delete(x);
     return true;
   }
+  /* senha do painel: 10 erros em 15 minutos travam aquele IP */
+  errosDe(ip) { return (this.limites.get('senha|' + ip) || []).filter((t) => t > Date.now() - 9e5); }
+  senhaTravada(ip) { return this.errosDe(ip).length >= 10; }
+  senhaErrada(ip) { this.limites.set('senha|' + ip, [...this.errosDe(ip), Date.now()]); }
   clique(ip, id, lugar) {
     if (!this.passou(ip, 'clique', 60) || !this.linhas('SELECT 1 AS x FROM ofertas WHERE id = ?', id).length) return false;
     this.sql.exec('INSERT INTO cliques (id, dia, lugar, n) VALUES (?, ?, ?, 1) ON CONFLICT(id, dia, lugar) DO UPDATE SET n = n + 1', id, diaSP(), lugar);

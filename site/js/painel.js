@@ -38,6 +38,7 @@ function desenhar() {
   $('#n-pedidos').textContent = D.pedidos.length ? '(' + D.pedidos.length + ')' : '';
   $('#bt-catalogo').hidden = !D.recursos.catalogo;
   $('#tg-estado').textContent = D.recursos.telegram ? 'O robô já está ligado ao site. Falta só escolher o canal, se ainda não escolheu.' : 'Para funcionar, crie um robô no @BotFather e guarde o código dele no Cloudflare como TELEGRAM_BOT_TOKEN.';
+  $('#senha-curta').hidden = !D.recursos.senhaCurta;
   listaOfertas(); listaPedidos(); numeros(); previa();
 }
 
