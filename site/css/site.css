@@ -112,6 +112,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .peca .valor { align-self: end; padding-top: 4px; } .peca .sem-preco { align-self: end; } .peca .antes { margin-bottom: 3px; }
 .peca .botao { width: 100%; margin-top: 4px; } .peca-vencida .botao { background: none; color: var(--azul); }
 .vazio { grid-column: 1 / -1; padding: 48px 24px; text-align: center; } .vazio p + p { margin-top: 6px; } .vazio .botao-leve { margin-top: 18px; }
+.estreia { box-shadow: none; border-block: 1px solid var(--linha); margin-top: 16px; }
 .mais { text-align: center; padding: 28px 0 0; }
 
 /* ---------- pedido ---------- */

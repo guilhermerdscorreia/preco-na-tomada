@@ -5,7 +5,7 @@ import {
   filtrar, montarLista, escreverFiltros, destaqueHTML, pecaHTML, precoHTML, nomeHTML, tomadasHTML, fotoHTML, fotoPermitida, parcelasTexto, linkLoja, botaoTexto
 } from '../site/js/nucleo.js';
 
-const VERSAO = '1';
+const VERSAO = '2';
 const POR_PAGINA = 24;
 const svgTomada = '<svg viewBox="0 0 40 26" aria-hidden="true">' + TOMADA + '</svg>';
 const ld = (o) => '<script type="application/ld+json">' + JSON.stringify(o).replace(/</g, '\\u003c') + '</script>';
@@ -59,6 +59,8 @@ export function vazioHTML(f) {
   return '<div class="vazio"><p><strong>Nenhuma oferta com esses filtros agora.</strong></p><p>' + (f.v ? 'Tente outra faixa de preço ou outra loja. A voltagem ' + f.v + ' V continua valendo.' : 'Tente outra faixa de preço, outra loja ou outro nome.') + '</p></div>';
 }
 function prateleira(ix, lista, f, base, fixo) {
+  // site ou categoria ainda sem nenhuma oferta: sem filtros, que não teriam o que filtrar
+  if (!lista.length) return '<div class="vazio estreia"><p><strong>' + (base === '/' ? 'As primeiras ofertas estão sendo conferidas.' : 'Nenhuma oferta aqui por enquanto.') + '</strong></p><p>Diga abaixo o que você quer comprar e a gente procura.</p></div>';
   const { grupos, total } = montarLista(lista, f, base === '/');
   const cont = new Map();
   for (const o of lista) cont.set(o.tipo, (cont.get(o.tipo) || 0) + 1);
